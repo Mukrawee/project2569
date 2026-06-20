@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Executive Project Dashboard | คณะครุศาสตร์</title>
+    
+    <!-- Google Fonts: Outfit & Sarabun -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=Sarabun:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Chart.js CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="index.css">
+</head>
+<body>
+    <div class="app-container">
+        <!-- Sidebar or Navigation Bar (Header) -->
+        <header class="app-header">
+            <div class="header-logo">
+                <div class="logo-icon">
+                    <i class="fa-solid fa-graduation-cap"></i>
+                </div>
+                <div class="logo-text">
+                    <h1>โรงเรียนครุศาสตร์</h1>
+                    <p>ระบบติดตามแผนงานโครงการและงบประมาณสำหรับผู้บริหาร</p>
+                </div>
+            </div>
+            
+            <div class="header-controls">
+                <!-- Sync Status Indicator -->
+                <div id="sync-status" class="sync-status status-connecting">
+                    <span class="status-dot"></span>
+                    <span id="status-text">กำลังเชื่อมต่อ...</span>
+                </div>
+                
+                <!-- Last Synced Information -->
+                <div class="sync-info">
+                    <span class="info-label">อัปเดตล่าสุด:</span>
+                    <span id="last-sync-time" class="info-value">-</span>
+                </div>
+                
+                <!-- Control Buttons -->
+                <div class="control-actions">
+                    <div class="toggle-container">
+                        <span class="toggle-label">อัปเดตอัตโนมัติ (5น.)</span>
+                        <label class="switch">
+                            <input type="checkbox" id="auto-refresh-toggle" checked>
+                            <span class="slider round"></span>
+                        </label>
+                    </div>
+                    
+                    <button id="sync-button" class="btn-sync" title="ดึงข้อมูลใหม่จาก Google Sheets">
+                        <i id="sync-icon" class="fa-solid fa-arrows-rotate"></i>
+                        <span>ซิงค์ข้อมูล</span>
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <main class="app-content">
+            <!-- Alert Banner for errors/warnings -->
+            <div id="alert-banner" class="alert-banner hidden">
+                <i class="fa-solid fa-circle-exclamation"></i>
+                <span id="alert-message">ข้อความแจ้งเตือน</span>
+                <button class="btn-close-alert" onclick="document.getElementById('alert-banner').classList.add('hidden')">&times;</button>
+            </div>
+
+            <!-- KPI Cards Grid -->
+            <section class="kpi-grid">
+                <!-- Card 1: Total Projects -->
+                <div class="kpi-card" id="card-total-projects">
+                    <div class="kpi-icon icon-projects">
+                        <i class="fa-solid fa-folder-open"></i>
+                    </div>
+                    <div class="kpi-info">
+                        <h3>โครงการทั้งหมด</h3>
+                        <div class="kpi-value" id="kpi-projects-count">0</div>
+                        <div class="kpi-subtext" id="kpi-projects-breakdown">กำลังทำ: 0 | เสร็จแล้ว: 0</div>
+                    </div>
+                </div>
+
+                <!-- Card 2: Total Budget -->
+                <div class="kpi-card" id="card-total-budget">
+                    <div class="kpi-icon icon-budget">
+                        <i class="fa-solid fa-wallet"></i>
+                    </div>
+                    <div class="kpi-info">
+                        <h3>งบประมาณจัดสรร</h3>
+                        <div class="kpi-value" id="kpi-budget-allocated">฿0</div>
+                        <div class="kpi-subtext">ได้รับจัดสรรทั้งหมด</div>
+                    </div>
+                </div>
+
+                <!-- Card 3: Total Spent -->
+                <div class="kpi-card" id="card-total-spent">
+                    <div class="kpi-icon icon-spent">
+                        <i class="fa-solid fa-circle-dollar-to-slot"></i>
+                    </div>
+                    <div class="kpi-info">
+                        <h3>งบประมาณที่ใช้ไป</h3>
+                        <div class="kpi-value" id="kpi-budget-spent">฿0</div>
+                        <div class="kpi-subtext" id="kpi-disbursement-rate">อัตราเบิกจ่าย: 0%</div>
+                    </div>
+                </div>
+
+                <!-- Card 4: Total Remaining -->
+                <div class="kpi-card" id="card-total-remaining">
+                    <div class="kpi-icon icon-remaining">
+                        <i class="fa-solid fa-piggy-bank"></i>
+                    </div>
+                    <div class="kpi-info">
+                        <h3>งบประมาณคงเหลือ</h3>
+                        <div class="kpi-value" id="kpi-budget-remaining">฿0</div>
+                        <div class="kpi-subtext" id="kpi-remaining-rate">คงเหลือ: 0%</div>
+                    </div>
+                </div>
+
+                <!-- Card 5: Average Progress -->
+                <div class="kpi-card" id="card-average-progress">
+                    <div class="kpi-icon icon-progress">
+                        <i class="fa-solid fa-chart-line"></i>
+                    </div>
+                    <div class="kpi-info">
+                        <h3>ความคืบหน้าโครงการ</h3>
+                        <div class="kpi-value" id="kpi-avg-progress">0%</div>
+                        <div class="kpi-subtext">ความคืบหน้าเฉลี่ยทุกโครงการ</div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Visualizations Grid -->
+            <section class="charts-section">
+                <!-- Chart 1: Project Status Distribution -->
+                <div class="chart-container-card">
+                    <div class="chart-header">
+                        <h2><i class="fa-solid fa-chart-pie"></i> สัดส่วนสถานะโครงการ</h2>
+                        <span class="chart-desc">จำแนกตามขั้นตอนการดำเนินงาน</span>
+                    </div>
+                    <div class="chart-wrapper donut-chart-wrapper">
+                        <canvas id="statusChart"></canvas>
+                    </div>
+                </div>
+
+                <!-- Chart 2: Budget by Department -->
+                <div class="chart-container-card">
+                    <div class="chart-header">
+                        <h2><i class="fa-solid fa-chart-bar"></i> งบประมาณแยกตามกลุ่มงาน</h2>
+                        <span class="chart-desc">เปรียบเทียบงบประมาณจัดสรรและที่ใช้ไปจริง</span>
+                    </div>
+                    <div class="chart-wrapper bar-chart-wrapper">
+                        <canvas id="budgetChart"></canvas>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Filters Section -->
+            <section class="filters-card">
+                <div class="filters-header">
+                    <h2><i class="fa-solid fa-sliders"></i> ค้นหาและคัดกรองโครงการ</h2>
+                </div>
+                <div class="filters-grid">
+                    <!-- Search Input -->
+                    <div class="filter-group search-group">
+                        <label for="search-input">ค้นหาโครงการ / ผู้รับผิดชอบ</label>
+                        <div class="input-with-icon">
+                            <i class="fa-solid fa-magnifying-glass"></i>
+                            <input type="text" id="search-input" placeholder="พิมพ์ชื่อโครงการหรือผู้รับผิดชอบ...">
+                        </div>
+                    </div>
+
+                    <!-- Department Filter -->
+                    <div class="filter-group">
+                        <label for="filter-department">กลุ่มงาน</label>
+                        <select id="filter-department">
+                            <option value="">ทั้งหมดทุกกลุ่มงาน</option>
+                            <!-- Dynamic Options -->
+                        </select>
+                    </div>
+
+                    <!-- Status Filter -->
+                    <div class="filter-group">
+                        <label for="filter-status">สถานะการดำเนินงาน</label>
+                        <select id="filter-status">
+                            <option value="">ทั้งหมดทุกสถานะ</option>
+                            <!-- Dynamic Options -->
+                        </select>
+                    </div>
+
+                    <!-- Reset Filters Button -->
+                    <div class="filter-group btn-reset-group">
+                        <label class="hidden-label">ล้างค่า</label>
+                        <button id="btn-reset-filters" class="btn-secondary">
+                            <i class="fa-solid fa-filter-circle-xmark"></i>
+                            <span>ล้างตัวกรอง</span>
+                        </button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Projects Table Section -->
+            <section class="table-card">
+                <div class="table-header">
+                    <div class="table-header-title">
+                        <h2><i class="fa-solid fa-list-check"></i> รายการแผนงานโครงการและสถานะการดำเนินงาน</h2>
+                        <span id="filtered-count" class="badge-count">แสดงผล 0 จาก 0 โครงการ</span>
+                    </div>
+                    <div class="table-actions">
+                        <!-- Custom Export or Info if needed -->
+                        <a href="https://docs.google.com/spreadsheets/d/1QekKOjrL7wqBoUtg1QtDz81xoDCtu9VO8tAaTyXL8KQ/edit?usp=sharing" target="_blank" class="btn-link" title="เปิดดูไฟล์ข้อมูลหลักบน Google Sheets">
+                            <i class="fa-solid fa-file-excel"></i> เปิดดูชีตข้อมูลต้นทาง
+                        </a>
+                    </div>
+                </div>
+                
+                <div class="table-responsive">
+                    <table id="projects-table">
+                        <thead>
+                            <tr>
+                                <th class="sortable" data-sort="name">ชื่อโครงการ <i class="fa-solid fa-sort"></i></th>
+                                <th class="sortable" data-sort="owner">ผู้รับผิดชอบ <i class="fa-solid fa-sort"></i></th>
+                                <th class="sortable" data-sort="dept">กลุ่มงาน <i class="fa-solid fa-sort"></i></th>
+                                <th class="sortable text-right" data-sort="budget">งบประมาณ <i class="fa-solid fa-sort"></i></th>
+                                <th class="sortable text-right" data-sort="spent">ใช้ไปแล้ว <i class="fa-solid fa-sort"></i></th>
+                                <th class="sortable text-right" data-sort="remaining">คงเหลือ <i class="fa-solid fa-sort"></i></th>
+                                <th class="sortable text-center" data-sort="progress">ความคืบหน้า <i class="fa-solid fa-sort"></i></th>
+                                <th class="sortable text-center" data-sort="status">สถานะ <i class="fa-solid fa-sort"></i></th>
+                            </tr>
+                        </thead>
+                        <tbody id="projects-table-body">
+                            <!-- Rows will be dynamically loaded -->
+                            <tr>
+                                <td colspan="8" class="loading-row">
+                                    <div class="spinner"></div>กำลังโหลดข้อมูลแผนงานโครงการ...
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Empty State -->
+                <div id="empty-state" class="empty-state hidden">
+                    <i class="fa-solid fa-folder-open"></i>
+                    <h3>ไม่พบข้อมูลโครงการตามตัวกรองที่เลือก</h3>
+                    <p>กรุณาลองเปลี่ยนคำค้นหา หรือล้างค่าตัวกรองเพื่อแสดงข้อมูลโครงการใหม่</p>
+                    <button onclick="document.getElementById('btn-reset-filters').click()" class="btn-primary">ล้างตัวกรองทั้งหมด</button>
+                </div>
+            </section>
+        </main>
+
+        <footer class="app-footer">
+            <div class="footer-content">
+                <p>&copy; 2026 โรงเรียนครุศาสตร์. พัฒนาขึ้นเพื่อการติดตามแผนงานโครงการของผู้บริหารอย่างมีประสิทธิภาพสูงสุด.</p>
+                <div class="footer-links">
+                    <a href="https://docs.google.com/spreadsheets/d/1QekKOjrL7wqBoUtg1QtDz81xoDCtu9VO8tAaTyXL8KQ/edit?usp=sharing" target="_blank">
+                        <i class="fa-solid fa-link"></i> แหล่งข้อมูล Google Sheet
+                    </a>
+                </div>
+            </div>
+        </footer>
+    </div>
+
+    <!-- Custom JavaScript -->
+    <script src="index.js"></script>
+</body>
+</html>
